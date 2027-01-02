@@ -1,0 +1,53 @@
+module Main
+
+import {
+  @basic/Console
+  @basic/Os
+  @core/Char
+  @core/Int
+  @core/List
+  @core/Nat
+  @core/String
+  @core/Try
+}
+
+def Main = chan res: ? {
+  catch@eof e: ! => {
+    Os.Stderr.write("Reached EOF\n")
+    res!
+  }
+  Console.Open
+  .prompt("Enter string to encode:\n")[try@eof line]
+  .print("Encoded string:")
+  .print(
+    line
+    ->String.Chars
+    ->List.Map(box [c] c->CharVal->Rot13->CharValChar)
+    ->String.Concat
+  )
+  res!
+}
+
+type CharVal = either {
+  .skip Char,
+  .encode (Int) Char,
+}
+
+dec CharVal : [Char] CharVal
+def CharVal = [c] if {
+  c->Char.Is(.ascii.lower!) => .encode(c->Char.Code - Char.Code("a")) "a",
+  c->Char.Is(.ascii.upper!) => .encode(c->Char.Code - Char.Code("A")) "A",
+  else => .skip c,
+}
+
+dec Rot13 : [CharVal] CharVal
+def Rot13 = [x] x.case {
+  .skip c => .skip c,
+  .encode(s) b => .encode (Int.Mod(s + 13, 26)) b
+}
+
+dec CharValChar : [CharVal] Char
+def CharValChar = [x] x.case {
+  .skip c => c,
+  .encode(s) b => Int.Abs(b->Char.Code + s)->Char.FromCode
+}
